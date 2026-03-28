@@ -1,0 +1,1 @@
+Noticed colleagues spending hours manually creating and sending hundreds of individualised PDFs. With Claud's help, built a VBA script to automate PDF generation and a Python script to create pre-addressed Gmail drafts with attachments. Ready to be reviewed and sent.
