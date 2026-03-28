@@ -1,0 +1,71 @@
+Sub MailMergeToPDFs()
+    Dim oDoc As Document
+    Dim oMerge As MailMerge
+    Dim savePath As String
+    
+    savePath = "/Users/path/to/your/pdfs/"
+    
+    Set oDoc = ActiveDocument
+    Set oMerge = oDoc.MailMerge
+    
+    With oMerge
+        .Destination = wdSendToNewDocument
+        .DataSource.FirstRecord = wdDefaultFirstRecord
+        .DataSource.LastRecord = wdDefaultLastRecord
+        .Execute Pause:=False
+    End With
+    
+    Dim oMergedDoc As Document
+    Set oMergedDoc = ActiveDocument
+    
+    Dim sec As Section
+    Dim i As Integer
+    Dim totalSections As Integer
+    totalSections = oMergedDoc.Sections.Count
+    i = 1
+    
+    For Each sec In oMergedDoc.Sections
+        Dim letterRange As Range
+        Set letterRange = sec.Range
+        
+        ' Only trim section break if not the last section
+        If i < totalSections Then
+            letterRange.End = letterRange.End - 1
+        End If
+        
+        Dim fullText As String
+        fullText = letterRange.Text
+        
+        Dim recipientName As String
+        Dim startPos As Long, endPos As Long
+        startPos = InStr(1, fullText, "endorse ", vbTextCompare)
+        endPos = InStr(1, fullText, ", a currently", vbTextCompare)
+        
+        If startPos > 0 And endPos > startPos Then
+            recipientName = Mid(fullText, startPos + Len("endorse "), endPos - (startPos + Len("endorse ")))
+            recipientName = Trim(recipientName)
+            recipientName = Replace(recipientName, ":", "")
+            recipientName = Replace(recipientName, "/", "")
+            recipientName = Replace(recipientName, Chr(13), "")
+            recipientName = Replace(recipientName, Chr(10), "")
+        Else
+            recipientName = "Document_" & i
+        End If
+        
+        letterRange.Copy
+        Dim oNewDoc As Document
+        Set oNewDoc = Documents.Add
+        oNewDoc.Content.Paste
+        
+        oNewDoc.SaveAs2 _
+            FileName:=savePath & recipientName & ".pdf", _
+            FileFormat:=wdFormatPDF
+        
+        oNewDoc.Close SaveChanges:=False
+        i = i + 1
+    Next sec
+    
+    oMergedDoc.Close SaveChanges:=False
+    MsgBox "Done! " & (i - 1) & " PDFs saved to " & savePath
+End Sub
+
